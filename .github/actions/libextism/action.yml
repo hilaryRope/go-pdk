@@ -14,7 +14,19 @@ runs:
       with:
         repository: extism/cli
         path: .extism-cli
-    - uses: ./.extism-cli/.github/actions/extism-cli
+    # Build the CLI here rather than using extism/cli's own action: that one pins
+    # Go 1.22, whose linker omits LC_UUID, and recent macOS refuses to run such binaries.
+    - name: Set up Go
+      uses: actions/setup-go@v4
+      with:
+        go-version: '1.26.0'
+        cache-dependency-path: .extism-cli/go.sum
+    - name: Build and install extism CLI
+      shell: bash
+      run: |
+        (cd .extism-cli/extism && go build -o extism .)
+        sudo mv .extism-cli/extism/extism /usr/local/bin/
+        extism --version
     - name: Install
       shell: bash
       run: sudo extism lib install --version git --github-token "${{ inputs.token }}"
