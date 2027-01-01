@@ -1,5 +1,4 @@
 //go:build std
-// +build std
 
 // Build the example, then invoke with:
 // GOOS=wasip1 GOARCH=wasm go build std_main.go

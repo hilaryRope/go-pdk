@@ -19,6 +19,10 @@ type HTTPTransport struct {
 }
 
 func (t *HTTPTransport) RoundTrip(req *http.Request) (*http.Response, error) {
+	// RoundTrip must always close the request body, including on errors.
+	if req.Body != nil {
+		defer req.Body.Close()
+	}
 
 	convertRequestHeaders := func() map[string]string {
 		result := map[string]string{}
@@ -39,7 +43,7 @@ func (t *HTTPTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 
 	metaData, err := json.Marshal(meta)
 	if err != nil {
-		return nil, fmt.Errorf("failed to encode request headers: %q", err)
+		return nil, fmt.Errorf("failed to encode request headers: %w", err)
 	}
 
 	metaMemory := pdk.AllocateBytes(metaData)
@@ -49,7 +53,7 @@ func (t *HTTPTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 	if req.Body != nil {
 		bodyData, err := io.ReadAll(req.Body)
 		if err != nil {
-			return nil, fmt.Errorf("failed to read body bytes: %q", err)
+			return nil, fmt.Errorf("failed to read body bytes: %w", err)
 		}
 
 		bodyMemory := pdk.AllocateBytes(bodyData)
@@ -72,7 +76,9 @@ func (t *HTTPTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 		headersLength := memory.ExtismLengthUnsafe(headersPointer)
 		headersMemory := memory.NewMemory(headersPointer, headersLength)
 		defer headersMemory.Free()
-		json.Unmarshal(headersMemory.ReadBytes(), &respHeaders)
+		if err := json.Unmarshal(headersMemory.ReadBytes(), &respHeaders); err != nil {
+			return nil, fmt.Errorf("failed to decode response headers: %w", err)
+		}
 	}
 
 	convertResponseHeaders := func() http.Header {
@@ -85,13 +91,13 @@ func (t *HTTPTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 	}
 
 	resp := &http.Response{
-		Status:        http.StatusText(int(respStatus)),
+		Status:        fmt.Sprintf("%d %s", respStatus, http.StatusText(int(respStatus))),
 		StatusCode:    int(respStatus),
 		Proto:         "HTTP/1.1",
 		ProtoMajor:    1,
 		ProtoMinor:    1,
 		Header:        convertResponseHeaders(),
-		Body:          nil,
+		Body:          http.NoBody,
 		ContentLength: -1,
 		Request:       req,
 	}

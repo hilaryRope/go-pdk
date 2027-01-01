@@ -208,7 +208,7 @@ func count() int32 {
 	count := pdk.GetVarInt("count")
 	count = count + 1
 	pdk.SetVarInt("count", count)
-	pdk.OutputString(strconv.Itoa(count))
+	pdk.OutputString(strconv.FormatInt(count, 10))
 	return 0
 }
 ```
@@ -262,12 +262,16 @@ Sometimes it is useful to let a plug-in
 ```go
 //go:wasmexport http_get
 func httpGet() int32 {
-	// create an HTTP Request (withuot relying on WASI), set headers as needed
+	// create an HTTP Request (without relying on WASI), set headers as needed
 	req := pdk.NewHTTPRequest(pdk.MethodGet, "https://jsonplaceholder.typicode.com/todos/1")
 	req.SetHeader("some-name", "some-value")
 	req.SetHeader("another", "again")
 	// send the request, get response back (can check status on response via res.Status())
-	res := req.Send()
+	res, err := req.Send()
+	if err != nil {
+		pdk.SetError(err)
+		return -1
+	}
 
 	pdk.OutputMemory(res.Memory())
 
