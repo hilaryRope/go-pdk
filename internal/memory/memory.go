@@ -12,7 +12,7 @@ func Load(offset ExtismPointer, buf []byte) {
 	length := len(buf)
 	chunkCount := length >> chunkShift
 
-	for chunkIdx := 0; chunkIdx < chunkCount; chunkIdx++ {
+	for chunkIdx := range chunkCount {
 		i := chunkIdx << chunkShift
 		binary.LittleEndian.PutUint64(buf[i:i+chunkSize], ExtismLoadU64(offset+ExtismPointer(i)))
 	}
@@ -28,7 +28,7 @@ func Store(offset ExtismPointer, buf []byte) {
 	length := len(buf)
 	chunkCount := length >> chunkShift
 
-	for chunkIdx := 0; chunkIdx < chunkCount; chunkIdx++ {
+	for chunkIdx := range chunkCount {
 		i := chunkIdx << chunkShift
 		x := binary.LittleEndian.Uint64(buf[i : i+chunkSize])
 		ExtismStoreU64(offset+ExtismPointer(i), x)

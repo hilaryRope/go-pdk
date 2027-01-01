@@ -48,9 +48,9 @@ func (l LogLevel) String() string {
 }
 
 const (
-	chunkSize    = 8
-	chunkMask    = 7
-	chunkShift   = 3
+	chunkSize  = 8
+	chunkMask  = 7
+	chunkShift = 3
 )
 
 func loadInput() []byte {
@@ -243,14 +243,15 @@ func SetVar(key string, value []byte) {
 	)
 }
 
-// GetVarInt returns the int64 associated with `key` (or 0 if none).
+// GetVarInt returns the int64 associated with `key` (or 0 if there is none, or
+// if the stored value is too short to be an int64).
 func GetVarInt(key string) int64 {
 	mem := AllocateString(key)
 	defer mem.Free()
 
 	offset := extismVarGet(memory.ExtismPointer(mem.Offset()))
 	clength := memory.ExtismLength(offset)
-	if offset == 0 || clength == 0 {
+	if offset == 0 || clength < 8 {
 		return 0
 	}
 
